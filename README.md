@@ -81,13 +81,17 @@ No app, a aba 🧮 faz a conta inteira num dia de verdade: índice de cada cidad
 ### 3. Foi sorte?
 - **Fila de suspeitos (placebo no espaço):** cada cidade sem TV finge ter recebido TV. O grupo tratado precisa se destacar de todas.
 - **Inferência conforme** (mesma família do GeoLift do Meta): para cada efeito θ, tiramos θ do teste, embaralhamos os erros no tempo e vemos se o pedaço da campanha parece "estranho". Os θ não estranhos formam o intervalo.
+- **Qual teste é o p-valor:** teste de permutação (deslocamentos circulares dos erros diários), H₀: efeito da TV = 0, bicaudal, estatística = |soma dos erros nos 28 dias de TV|. p = 3/147 = 0,020; nível de 10%. O placebo no espaço é um teste de posto unicaudal (p = posição ÷ 38).
+- **CAC incremental** = investimento ÷ contas incrementais (R$ 240.000 ÷ 1.013 = R$ 237), e não ÷ todas as contas abertas na campanha (o que daria um CAC "ingênuo" de R$ 19).
 
 ## Estrutura
 
 ```
 multiverso/
 ├── app.py                 # app Streamlit (PT/EN)
-├── textos.py              # todos os textos e explicações, PT e EN
+├── textos.py, textos_abas.py  # todos os textos e explicações, PT e EN
+├── simulacoes.py          # simulações animadas (▶️): escolha das cidades no mapa e gêmea sendo montada
+├── didatico.py            # exemplo pequeno feito à mão (aba 🧮)
 ├── geolift/motor.py       # controle sintético, inferência, seleção de mercados
 ├── dados/
 │   ├── gerar_dados.py     # gera a base sintética e roda a seleção de mercados
@@ -109,7 +113,7 @@ streamlit run app.py
 No Windows, é só dar dois cliques em `rodar_app.bat`.
 
 ## Abas do app
-📖 O case · 🎯 Resultado · 🗺️ Mapa · 🧭 Desenho do teste (ensaios no passado, curva de poder, funil da escolha) · 🧬 As gêmeas · 🧮 A conta da gêmea (exemplo feito à mão) · 🔍 Robustez (fila de suspeitos e suspeitas testadas) · 🧪 Laboratório (você escolhe a verdade e vê o método acertar ou errar) · 📊 Dados · 📚 Como funciona
+📖 O case · 🎯 Resultado · 🗺️ Mapa · 🧭 Desenho do teste (ensaios no passado, curva de poder, funil da escolha, simulação ▶️ da escolha no mapa) · 🧬 As gêmeas (com simulação ▶️ da gêmea sendo montada) · 🧮 A conta da gêmea (exemplo feito à mão) · 🔍 Robustez (fila de suspeitos e suspeitas testadas) · 🧪 Laboratório (você escolhe a verdade e vê o método acertar ou errar) · 📊 Dados · 📚 Como funciona
 
 ## Limitações
 - Supõe que a TV de uma cidade não vaza para as cidades da gêmea.

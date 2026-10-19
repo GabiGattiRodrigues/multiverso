@@ -14,13 +14,15 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import didatico
+import simulacoes
 
-from geolift.motor import ensaios_detalhe, gemea_de_controle, residuos_hipotese, rodar_geolift
+from geolift.motor import ensaios_detalhe, gemea_de_controle, montagem_gemea, residuos_hipotese, rodar_geolift
 from textos import (UI, br, conferencia, txt_como_funciona, txt_conta_depois, txt_conta_intro,
                     txt_conta_regras, txt_conta_resultado, txt_dados, txt_gemea, txt_mapa, veredito)
-from textos_abas import (txt_case, txt_comparar_grupos, txt_conforme, txt_conforme_resultado, txt_curva_p,
+from textos_abas import (txt_cac, txt_case, txt_comparar_grupos, txt_conforme, txt_conforme_resultado, txt_curva_p,
                          txt_desenho_intro, txt_ensaios, txt_fila, txt_funil, txt_lab_intro, txt_lab_veredito,
-                         txt_lab_exemplo, txt_lab_leitura, txt_poder, txt_ranking, txt_rob_intro)
+                         txt_lab_exemplo, txt_lab_leitura, txt_poder, txt_pvalor, txt_ranking, txt_rob_intro,
+                         txt_sim_escolha, txt_sim_gemea)
 
 RAIZ = Path(__file__).parent
 DADOS = RAIZ / "dados"
@@ -62,6 +64,11 @@ def hipotese(df, tratadas, ini, fim, theta):
 
 
 @st.cache_data
+def montagem(df, tratadas, cidade, ini, fim):
+    return montagem_gemea(df, list(tratadas), cidade, ini, fim)
+
+
+@st.cache_data
 def placebo_cidade(df, tratadas, cidade, ini, fim):
     return gemea_de_controle(df, list(tratadas), cidade, ini, fim)
 
@@ -84,7 +91,7 @@ with st.sidebar:
     t = UI[lang]
     st.markdown(t["cenario"])
     invest = st.number_input(t["invest"], value=int(meta["investimento_tv"]), step=10_000)
-    cac_meta = st.number_input(t["cac_meta"], value=CAC_META_PADRAO, step=10)
+    cac_meta = st.number_input(t["cac_meta"], value=CAC_META_PADRAO, step=10, help=t["h_cac_meta"])
     st.caption(t["rodape"])
 
 st.title(f"🌌 {t['titulo']}")
@@ -125,6 +132,20 @@ c.update({
     "top_placebo": _top["cidade"], "razao_top": float(_top["razao_rmspe"]),
 })
 
+# números para explicar CAC, o p-valor e as "suspeitas" da Robustez
+_ft = (lambda x, sinal=False: (f"{x:+,.0f}" if sinal else f"{x:,.0f}").replace(",", ".")) if lang == "pt" else \
+      (lambda x, sinal=False: f"{x:+,.0f}" if sinal else f"{x:,.0f}")
+_real_tv, _gem_tv = float(r.real[r.n_pre:].sum()), float(r.sintetico[r.n_pre:].sum())
+c.update({
+    "T": len(r.datas), "n_giros": int(round(r.p_valor * len(r.datas))),
+    "real_tv_txt": _ft(_real_tv), "gemea_tv_txt": _ft(_gem_tv), "cac_ingenuo_txt": br(invest / _real_tv),
+})
+for _k, _th in [("hip0", 0.0), ("hipm", float(round(r.lift_pct))), ("hipa", 20.0)]:
+    _h = hipotese(df, TRAT, meta["inicio_teste"], meta["fim_teste"], _th / 100)
+    c.update({f"{_k}_theta": _th, f"{_k}_p": _h["p"], f"{_k}_desc": _ft(_h["real_descontado"]),
+              f"{_k}_gemea": _ft(_h["gemea"]), f"{_k}_sobra": _ft(_h["real_descontado"] - _h["gemea"], True),
+              f"{_k}_real": _ft(_h["real_bruto"])})
+
 
 def layout(fig, h=420, hovermode="x unified", **kw):
     kw = {k: v for k, v in kw.items() if v is not None}   # title=None virava "undefined" no gráfico
@@ -156,13 +177,16 @@ with abas[0]:
 # ---------------------------------------------------------------------------
 with abas[1]:
     k = st.columns(5)
-    k[0].metric(t["lift"], f"+{r.lift_pct:.1f}%")
-    k[1].metric(t["incr"], br(r.incrementais))
-    k[2].metric(t["cac"], f"R$ {br(c['cac'])}")
-    k[3].metric(t["pval"], f"{r.p_valor:.3f}")
-    k[4].metric(t["ic"], f"{r.ic_baixo:.1f}–{r.ic_alto:.1f}%")
+    k[0].metric(t["lift"], f"+{r.lift_pct:.1f}%", help=t["h_lift"])
+    k[1].metric(t["incr"], br(r.incrementais), help=t["h_incr"])
+    k[2].metric(t["cac"], f"R$ {br(c['cac'])}", help=t["h_cac"])
+    k[3].metric(t["pval"], f"{r.p_valor:.3f}", help=t["h_pval"])
+    k[4].metric(t["ic"], f"{r.ic_baixo:.1f}–{r.ic_alto:.1f}%", help=t["h_ic"])
     st.markdown(veredito(c, lang))
     st.plotly_chart(grafico_real_vs_gemea(r), width="stretch")
+    st.markdown(txt_cac(c, lang))
+    st.markdown(txt_pvalor(c, lang))
+    st.divider()
 
     post = slice(r.n_pre, None)
     acum = np.cumsum(r.real[post] - r.sintetico[post])
@@ -320,6 +344,13 @@ with abas[3]:
                            title=("Etapas 3–6 · grupos de 3 finalistas" if lang == "pt" else "Steps 3–6 · groups of 3 finalists")),
                     width="stretch")
 
+    st.divider()
+    st.markdown(txt_sim_escolha(lang))
+    fig_sim, _ = simulacoes.fig_escolha(cid, indiv, grupos, r.pesos, list(TRAT), COR, contorno, lang,
+                                        n_finalistas=c["n_final"], teto=c["teto"])
+    st.plotly_chart(fig_sim, width="stretch", key="sim_escolha")
+
+    st.divider()
     st.markdown(txt_comparar_grupos(lang))
     rival = grupos.iloc[1]
     mde5 = grupos[grupos["mde_pct"] > c["mde"]].iloc[0]
@@ -404,6 +435,10 @@ with abas[4]:
                                  line=dict(color=AZUL_ESCURO, dash="dot")))
         st.plotly_chart(layout(fig, 330, title=(f"{sel} × sua gêmea" if lang == "pt" else f"{sel} × its twin")),
                         width="stretch")
+    st.divider()
+    mg = montagem(df, TRAT, sel, meta["inicio_teste"], meta["fim_teste"])
+    st.markdown(txt_sim_gemea({**c2, "mape_ini": mg["passos"][0]["mape"], "mape_fim": mg["passos"][-1]["mape"]}, lang))
+    st.plotly_chart(simulacoes.fig_montagem_gemea(mg, sel, COR[sel], lang), width="stretch", key=f"sim_gemea_{sel}")
 
 # ---------------------------------------------------------------------------
 # 5. A conta da gêmea
@@ -495,21 +530,46 @@ with abas[6]:
 
     st.divider()
     st.markdown(txt_conforme(c, lang))
-    theta = st.slider(("Suspeita: a TV deu quanto? (%)" if lang == "pt" else "Suspicion: how much did TV give? (%)"),
-                      -5.0, 25.0, 0.0, 1.0, key="theta_susp")
-    dts, u, npre, pth = hipotese(df, TRAT, meta["inicio_teste"], meta["fim_teste"], theta / 100)
+    theta = st.slider(("Sua suspeita: a TV aumentou as contas das 3 cidades em quanto? (%)" if lang == "pt"
+                       else "Your suspicion: by how much did TV raise the 3 cities' accounts? (%)"),
+                      -5.0, 25.0, 0.0, 1.0, key="theta_susp",
+                      help=("Comece em 0% (\"a TV não fez nada\"), depois tente perto do efeito estimado e depois 20%."
+                            if lang == "pt" else "Start at 0% (\"TV did nothing\"), then try near the estimate, then 20%."))
+    h = hipotese(df, TRAT, meta["inicio_teste"], meta["fim_teste"], theta / 100)
+    dts, u, npre, pth = h["datas"], h["erro"], h["n_pre"], h["p"]
+    cor_tv = CORAL if pth <= 0.10 else AZUL
+    g1, g2 = st.columns([1.7, 1])
     fig = go.Figure()
     fig.add_vrect(x0=dts[npre], x1=dts[-1], fillcolor=AZUL_CLARO, opacity=0.18, line_width=0,
                   annotation_text=t["inicio_tv"], annotation_position="top left")
     fig.add_trace(go.Bar(x=dts[:npre], y=u[:npre], marker_color=CINZA, name=("antes da TV" if lang == "pt" else "before TV")))
-    fig.add_trace(go.Bar(x=dts[npre:], y=u[npre:], marker_color=CORAL if pth <= 0.10 else AZUL,
-                         name=("campanha" if lang == "pt" else "campaign")))
+    fig.add_trace(go.Bar(x=dts[npre:], y=u[npre:], marker_color=cor_tv,
+                         name=("campanha (já descontada)" if lang == "pt" else "campaign (after removal)")))
     fig.add_hline(y=0, line_color=AZUL_ESCURO, line_width=1)
-    st.plotly_chart(layout(fig, 300, hovermode="closest",
-                           yaxis_title=("erro do dia: real − gêmea (%)" if lang == "pt" else "daily error: real − twin (%)"),
+    g1.plotly_chart(layout(fig, 330, hovermode="closest",
+                           title=("Passo 3 · erro de cada dia" if lang == "pt" else "Step 3 · each day's error"),
+                           yaxis_title=("real − gêmea (contas no dia)" if lang == "pt" else "real − twin (accounts that day)"),
                            xaxis_tickformat="%d/%m" if lang == "pt" else "%b %d"),
                     width="stretch")
-    st.markdown(txt_conforme_resultado(theta, pth, float(np.mean(u[:npre])), float(np.mean(u[npre:])), lang))
+    giros = np.abs(h["giros"])
+    obs = abs(h["soma_campanha"])
+    tam = max(giros.max(), obs) * 1.05 / 25
+    xb = dict(start=0, end=max(giros.max(), obs) * 1.05, size=tam)
+    fig = go.Figure()
+    fig.add_trace(go.Histogram(x=giros[giros < obs], xbins=xb, marker_color=CINZA,
+                               name=("menor que a campanha" if lang == "pt" else "smaller than campaign")))
+    fig.add_trace(go.Histogram(x=giros[giros >= obs], xbins=xb, marker_color=CORAL,
+                               name=("tão grande quanto a campanha" if lang == "pt" else "as large as campaign")))
+    fig.add_vline(x=obs, line_color=cor_tv, line_width=3, annotation_position="top",
+                  annotation_text=("campanha" if lang == "pt" else "campaign"))
+    fig = layout(fig, 330, hovermode="closest", barmode="stack",
+                 title=(f"Passos 5–6 · roleta ({h['T']} giros)" if lang == "pt"
+                        else f"Steps 5–6 · roulette ({h['T']} spins)"),
+                 xaxis_title=("|soma do erro em 28 dias| (contas)" if lang == "pt" else "|28-day error sum| (accounts)"),
+                 yaxis_title=("nº de giros" if lang == "pt" else "# of rotations"))
+    fig.update_layout(legend=dict(orientation="h", y=-0.35, x=0))
+    g2.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    st.markdown(txt_conforme_resultado(theta, h, lang))
 
     st.markdown(txt_curva_p(c, lang))
     cp = r.curva_p

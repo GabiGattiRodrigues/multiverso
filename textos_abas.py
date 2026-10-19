@@ -49,8 +49,9 @@ que não viram o comercial. A diferença entre a cidade real e a gêmea durante 
 
 ### A resposta
 - **A TV funciona:** **+{d(c['lift'])}%** de contas novas nas cidades testadas (~{c['incr_txt']} contas a mais em 4 semanas).
-- **Não foi sorte:** a chance de um resultado assim sem efeito nenhum é de {d(c['p'] * 100)}%.
-- **Custo de cada conta extra:** R$ {c['cac_txt']}, abaixo do alvo de R$ {c['cac_meta_txt']} → **recomendação: escalar**
+- **Não foi sorte:** se a TV não tivesse feito nada, a chance de um resultado assim seria de {d(c['p'] * 100)}%
+  (p-valor de um teste de permutação; explicado na aba 🎯 Resultado).
+- **Custo de cada conta extra (CAC incremental):** R$ {c['cac_txt']}, abaixo do alvo de R$ {c['cac_meta_txt']} → **recomendação: escalar**
   para praças parecidas, medindo de novo, e usar o resultado para calibrar o MMM.
 
 ### De onde vem este projeto
@@ -104,8 +105,9 @@ see the ad. The gap between the real city and its twin during the campaign is th
 
 ### The answer
 - **TV works:** **+{d(c['lift'])}%** new accounts in the tested cities (~{c['incr_txt']} extra accounts in 4 weeks).
-- **It wasn't luck:** the chance of a result like this with no effect at all is {d(c['p'] * 100)}%.
-- **Cost per extra account:** R$ {c['cac_txt']}, below the R$ {c['cac_meta_txt']} target → **recommendation: scale**
+- **It wasn't luck:** if TV had done nothing, the chance of a result like this would be {d(c['p'] * 100)}%
+  (p-value of a permutation test; explained in the 🎯 Result tab).
+- **Cost per extra account (incremental CAC):** R$ {c['cac_txt']}, below the R$ {c['cac_meta_txt']} target → **recommendation: scale**
   to similar markets, measuring again, and use the result to calibrate the MMM.
 
 ### Where this project comes from
@@ -174,7 +176,8 @@ TV inventado, de tamanho conhecido, e a "balança" é o GeoLift.
    um dia com 200 contas vira 205.
 3. Rodamos o GeoLift inteiro, como se fosse a campanha de verdade: monta as gêmeas com os dias **antes** do início
    de mentira, compara e calcula o p-valor.
-4. Anotamos: o GeoLift **percebeu** o efeito (p-valor ≤ 0,10)? Sim ou não.
+4. Anotamos: o GeoLift **percebeu** o efeito (p-valor ≤ 0,10)? Sim ou não. É o **mesmo teste** da leitura final
+   (teste de permutação com H₀: "efeito zero", explicado na aba 🔍 Robustez), só que rodado na campanha de mentira.
 
 Repetimos isso com **{c['n_janelas']} datas de início diferentes** (a cada 3 dias, de {c['ens_primeiro']} a
 {c['ens_ultimo']}) e com vários tamanhos de efeito (0%, 2,5%, 5%… até 25%).
@@ -201,7 +204,8 @@ and the "scale" is GeoLift.
    a day with 200 accounts becomes 205.
 3. We run the whole GeoLift as if it were the real campaign: build the twins with the days **before** the fake
    start, compare and compute the p-value.
-4. We write down: did GeoLift **notice** the effect (p-value ≤ 0.10)? Yes or no.
+4. We write down: did GeoLift **notice** the effect (p-value ≤ 0.10)? Yes or no. It's the **same test** as the final
+   readout (a permutation test with H₀: "zero effect", explained in the 🔍 Robustness tab), run on the fake campaign.
 
 We repeat this with **{c['n_janelas']} different start dates** (every 3 days, from {c['ens_primeiro']} to
 {c['ens_ultimo']}) and with several effect sizes (0%, 2.5%, 5%… up to 25%).
@@ -377,8 +381,14 @@ Aqui, as **{c['n_rank'] - 1} cidades sem TV** fazem o papel de quem tomou placeb
 {d(c['razao_trat'], 1)} vezes maior que o normal. A cidade sem TV que mais se descolou foi **{c['top_placebo']}**,
 com {d(c['razao_top'])}. Nosso grupo ficou em **{c['rank']}º lugar entre {c['n_rank']}**.
 
-**O p-valor dessa checagem:** se a TV não tivesse feito nada, nosso grupo seria só mais um na fila, e a chance de
-cair em 1º lugar por acaso seria de 1 em {c['n_rank']} = **{d(c['p_esp'], 3)}**.
+**O p-valor dessa checagem:** é um **teste de permutação entre cidades** (teste de posto, de Abadie, Diamond &
+Hainmueller, 2010).
+- **H₀:** a TV não fez nada → nosso grupo é só mais um na fila, e qualquer posição é igualmente provável.
+- **Estatística:** o descolamento (durante ÷ antes).
+- **Unicaudal:** só conta como evidência ficar **no topo** da fila (descolar mais que os placebos).
+- **p-valor** = posição na fila ÷ tamanho da fila = {c['rank']}/{c['n_rank']} = **{d(c['p_esp'], 3)}**.
+  Com {c['n_rank']} na fila, esse é o menor p possível — por isso este teste confirma, mas quem dá o p-valor
+  principal e o intervalo é a checagem 2.
 """
     return f"""
 #### Check 1 · The line-up of suspects (placebo in space)
@@ -398,66 +408,142 @@ Here, the **{c['n_rank'] - 1} cities without TV** play the placebo group:
 {d(c['razao_trat'], 1)} times bigger than normal. The non-TV city that drifted the most was **{c['top_placebo']}**,
 with {d(c['razao_top'])}. Our group ranked **#{c['rank']} out of {c['n_rank']}**.
 
-**This check's p-value:** if TV had done nothing, our group would be just another one in the line-up, and the chance
-of ranking #1 by luck would be 1 in {c['n_rank']} = **{d(c['p_esp'], 3)}**.
+**This check's p-value:** it's a **permutation test across cities** (a rank test, from Abadie, Diamond &
+Hainmueller, 2010).
+- **H₀:** TV did nothing → our group is just another one in the line-up, and every position is equally likely.
+- **Statistic:** the drift (during ÷ before).
+- **One-sided:** only being **at the top** counts as evidence (drifting more than the placebos).
+- **p-value** = position ÷ line-up size = {c['rank']}/{c['n_rank']} = **{d(c['p_esp'], 3)}**.
+  With {c['n_rank']} in the line-up, that's the smallest possible p — so this test confirms, but the main p-value
+  and the interval come from check 2.
 """
 
 
 def txt_conforme(c, lang):
+    d = lambda x, k=0: _d(x, k, lang)  # noqa: E731
     if lang == "pt":
-        return """
-#### Checagem 2 · Quais efeitos são plausíveis? (inferência conforme)
+        return f"""
+#### Checagem 2 · De que tamanho foi o efeito? (testando suspeitas)
 
-A primeira checagem diz **se** teve efeito. Esta diz **de que tamanho** ele pode ser. É a mesma família de método
-usada pelo GeoLift da Meta.
+A checagem 1 diz **se** a TV teve efeito. Esta diz **de que tamanho** ele pode ter sido.
 
-**Exemplo:** é como testar suspeitas. "Suspeito que a TV deu +9%." Se for verdade, então **tirando 9%** das contas
-das cidades testadas em maio, elas deveriam voltar a andar coladas nas gêmeas, como andavam antes. Se mesmo tirando
-9% elas continuam descoladas (ou passam a ficar abaixo), a suspeita está errada.
+**A ideia em uma frase:** a gente chuta um tamanho para o efeito da TV (a "suspeita"), **desconta** esse chute das
+contas das 3 cidades durante a campanha e vê se o que sobra parece o **barulho normal** de antes da TV. Se parece,
+a suspeita é plausível. Se não parece, a suspeita está errada.
 
-**Como o teste decide se ficou "colado como antes":**
-1. Calcula o erro de cada dia (cidade real − gêmea), depois de tirar o efeito suspeito.
-2. Soma os erros dos 28 dias da campanha.
-3. **Roleta:** gira a série de erros dia a dia (cada dia vira o começo uma vez) e, em cada giro, soma os 28 dias que
-   caem no lugar da campanha. Isso mostra quão grande essa soma costuma ser por acaso.
-4. **p-valor** = fração dos giros com soma tão grande quanto a da campanha. p alto = erros normais = suspeita
-   plausível. p baixo (≤ 0,10) = erros estranhos = suspeita descartada.
+**Exemplo:** um amigo diz que a academia fez ele emagrecer 5 kg. Antes da academia, o peso dele variava uns 0,5 kg
+pra cima ou pra baixo de uma semana pra outra. Se a suspeita "a academia tirou 5 kg" estiver certa, então somando
+de volta os 5 kg, o peso dele deveria ficar onde sempre esteve, variando só aqueles 0,5 kg. Se somando 5 kg ele fica
+muito acima do normal, a academia tirou menos que 5 kg. Se fica muito abaixo, tirou mais.
 
-Teste você mesma: escolha uma suspeita e veja os erros.
+**Com os números do teste** (o slider abaixo faz exatamente isso):
+- Na campanha, as 3 cidades abriram **{c['hip0_real']} contas**.
+- **Suspeita 0%** ("a TV não fez nada"): não desconta nada. As gêmeas previam {c['hip0_gemea']}, então sobram
+  **{c['hip0_sobra']} contas** a mais em 28 dias. Barulho normal não chega nisso → p = {_d(c['hip0_p'], 3, lang)} → **descartada**.
+- **Suspeita +{d(c['hipm_theta'])}%**: {c['hip0_real']} ÷ {_d(1 + c['hipm_theta'] / 100, 2, lang)} = {c['hipm_desc']} contas.
+  As gêmeas previam {c['hipm_gemea']}: sobram **{c['hipm_sobra']}**, tamanho de barulho normal → p = {_d(c['hipm_p'], 3, lang)} → **plausível**.
+- **Suspeita +{d(c['hipa_theta'])}%**: {c['hip0_real']} ÷ {_d(1 + c['hipa_theta'] / 100, 2, lang)} = {c['hipa_desc']} contas.
+  As gêmeas previam {c['hipa_gemea']}: agora ficam **{c['hipa_sobra']}** (abaixo do normal) → p = {_d(c['hipa_p'], 3, lang)} → **descartada**.
+
+*Por que aqui sobram {c['hip0_sobra']} e não as {c['incr_txt']} contas incrementais do Resultado?* Porque, para cada
+suspeita, o teste **remonta as gêmeas usando também os dias de TV** (passo 2 abaixo). Na suspeita 0%, a gêmea
+"enxerga" maio e puxa um pedaço do efeito para si, então a diferença encolhe. É um jeito **conservador** de testar:
+mesmo assim a sobra é grande demais para ser acaso. Pelo mesmo motivo, as gêmeas mudam um pouco de uma suspeita para outra.
+
+**O que o teste faz, passo a passo, para cada suspeita θ:**
+1. **Desconta a suspeita:** divide as contas das 3 cidades nos 28 dias de TV por (1 + θ). Com θ = 9%, divide por 1,09.
+2. **Remonta as gêmeas com os {c['T']} dias** (antes e durante a TV). Pode, porque, se a suspeita estiver certa, depois do
+   desconto é como se ninguém tivesse visto TV.
+3. **Calcula o erro de cada dia:** contas das cidades (já descontadas) − contas das gêmeas. São as **barras** do gráfico
+   da esquerda.
+4. **Soma os erros dos 28 dias de campanha.** Esse é o número que o teste julga.
+5. **Roleta:** se a suspeita estiver certa, os 28 dias da campanha não têm nada de especial, então qualquer outro
+   trecho de 28 dias deveria dar uma soma parecida. O teste gira a série de erros {c['T']} vezes (cada dia vira o começo
+   uma vez) e, em cada giro, soma os 28 dias que caem na posição da campanha. É o gráfico da direita.
+6. **p-valor** = fração dos {c['T']} giros em que a soma deu **tão grande ou maior** (em módulo) que a da campanha.
+   p > 0,10 → a soma da campanha é normal → suspeita **plausível** ✅. p ≤ 0,10 → é estranha → suspeita **descartada** ❌.
+
+**Como ler o gráfico de barras:** as barras **cinza** são os erros antes da TV, o barulho normal, sempre em volta de zero.
+As barras **coloridas** são os erros da campanha depois de descontar a sua suspeita.
+- Suspeita **baixa demais** → as barras coloridas ficam quase todas **acima** de zero (sobrou efeito sem explicar).
+- Suspeita **alta demais** → ficam quase todas **abaixo** de zero (descontou efeito que não existia).
+- Suspeita **plausível** → ficam espalhadas em volta de zero, como as cinza (e ficam azuis; laranja = descartada).
+
+Teste você mesma: mexa no slider.
 """
-    return """
-#### Check 2 · Which effects are plausible? (conformal inference)
+    return f"""
+#### Check 2 · How big was the effect? (testing suspicions)
 
-The first check says **whether** there was an effect. This one says **how big** it could be. It's the same family of
-methods used by Meta's GeoLift.
+Check 1 says **whether** TV had an effect. This one says **how big** it could have been.
 
-**Example:** it's like testing suspicions. "I suspect TV gave +9%." If that's true, then **removing 9%** from the
-tested cities' accounts in May, they should go back to tracking their twins closely, like before. If even after
-removing 9% they're still off (or now fall below), the suspicion is wrong.
+**The idea in one sentence:** we guess a size for the TV effect (the "suspicion"), **remove** that guess from the 3
+cities' accounts during the campaign and see whether what's left looks like the **normal noise** from before TV. If it
+does, the suspicion is plausible. If it doesn't, the suspicion is wrong.
 
-**How the test decides whether they're "tracking like before":**
-1. Compute each day's error (real city − twin), after removing the suspected effect.
-2. Add up the errors of the 28 campaign days.
-3. **Roulette:** rotate the error series day by day (each day becomes the start once) and, in each rotation, add up
-   the 28 days that land where the campaign is. This shows how big that sum usually is by chance.
-4. **p-value** = share of rotations with a sum as big as the campaign's. High p = normal errors = plausible
-   suspicion. Low p (≤ 0.10) = strange errors = suspicion ruled out.
+**Example:** a friend says the gym made him lose 5 kg. Before the gym, his weight moved about 0.5 kg up or down from
+week to week. If "the gym took off 5 kg" is right, then adding the 5 kg back, his weight should sit where it always
+did, moving only those 0.5 kg. If adding 5 kg puts him way above normal, the gym took off less than 5 kg. If way
+below, it took off more.
 
-Try it: pick a suspicion and look at the errors.
+**With the test's numbers** (the slider below does exactly this):
+- During the campaign, the 3 cities opened **{c['hip0_real']} accounts**.
+- **Suspicion 0%** ("TV did nothing"): nothing removed. The twins predicted {c['hip0_gemea']}, so **{c['hip0_sobra']}
+  extra accounts** are left over 28 days. Normal noise doesn't get there → p = {c['hip0_p']:.3f} → **ruled out**.
+- **Suspicion +{c['hipm_theta']:.0f}%**: {c['hip0_real']} ÷ {1 + c['hipm_theta'] / 100:.2f} = {c['hipm_desc']} accounts.
+  The twins predicted {c['hipm_gemea']}: **{c['hipm_sobra']}** left, normal-noise size → p = {c['hipm_p']:.3f} → **plausible**.
+- **Suspicion +{c['hipa_theta']:.0f}%**: {c['hip0_real']} ÷ {1 + c['hipa_theta'] / 100:.2f} = {c['hipa_desc']} accounts.
+  The twins predicted {c['hipa_gemea']}: now **{c['hipa_sobra']}** (below normal) → p = {c['hipa_p']:.3f} → **ruled out**.
+
+*Why is the leftover {c['hip0_sobra']} here and not the {c['incr_txt']} incremental accounts from Result?* Because, for each
+suspicion, the test **rebuilds the twins using the TV days too** (step 2 below). Under the 0% suspicion, the twin
+"sees" May and absorbs part of the effect, so the gap shrinks. It's a **conservative** way to test: even so, the
+leftover is too big to be chance. For the same reason, the twins change slightly from one suspicion to another.
+
+**What the test does, step by step, for each suspicion θ:**
+1. **Remove the suspicion:** divide the 3 cities' accounts in the 28 TV days by (1 + θ). With θ = 9%, divide by 1.09.
+2. **Rebuild the twins using all {c['T']} days** (before and during TV). That's allowed because, if the suspicion is
+   right, after removing it it's as if nobody saw TV.
+3. **Compute each day's error:** cities' accounts (after removal) − twins' accounts. These are the **bars** on the left.
+4. **Add up the errors of the 28 campaign days.** That's the number the test judges.
+5. **Roulette:** if the suspicion is right, the 28 campaign days are nothing special, so any other 28-day stretch should
+   give a similar sum. The test rotates the error series {c['T']} times (each day becomes the start once) and, in each
+   rotation, adds up the 28 days that land in the campaign's position. That's the chart on the right.
+6. **p-value** = share of the {c['T']} rotations whose sum is **as large or larger** (in absolute value) than the
+   campaign's. p > 0.10 → the campaign sum is normal → **plausible** ✅. p ≤ 0.10 → it's strange → **ruled out** ❌.
+
+**Reading the bar chart:** **gray** bars are the errors before TV — normal noise, always around zero. **Colored** bars
+are the campaign errors after removing your suspicion.
+- Suspicion **too low** → the colored bars sit mostly **above** zero (unexplained effect left over).
+- Suspicion **too high** → they sit mostly **below** zero (you removed an effect that wasn't there).
+- **Plausible** suspicion → they scatter around zero like the gray ones (and turn blue; orange = ruled out).
+
+Try it: move the slider.
 """
 
 
-def txt_conforme_resultado(theta, p, media_pre, media_tv, lang):
-    plaus = p > 0.10
+def txt_conforme_resultado(theta, h, lang):
+    """h: saída de motor.residuos_hipotese."""
+    plaus = h["p"] > 0.10
+    T, n = h["T"], h["n_giros_extremos"]
+    br = lambda x: f"{x:,.0f}".replace(",", ".")  # noqa: E731
+    sobra = h["real_descontado"] - h["gemea"]
     if lang == "pt":
-        return (f"Com a suspeita de **{('+' if theta > 0 else '') + _d(theta, 1)}%**: erro médio antes da TV = {_d(media_pre, 2)}%, erro médio na "
-                f"campanha = **{_d(media_tv, 2)}%**, p-valor = **{_d(p, 3, lang)}** → "
-                + ("✅ **plausível**: tirando esse efeito, as cidades voltam a andar coladas nas gêmeas."
-                   if plaus else "❌ **descartada**: mesmo tirando esse efeito, os erros da campanha são estranhos."))
-    return (f"Suspecting **{theta:+.1f}%**: mean error before TV = {media_pre:.2f}%, mean error during the campaign = "
-            f"**{media_tv:.2f}%**, p-value = **{p:.3f}** → "
-            + ("✅ **plausible**: removing this effect, the cities track their twins again."
-               if plaus else "❌ **ruled out**: even removing this effect, the campaign errors are strange."))
+        sinal = ("+" if theta > 0 else "") + _d(theta, 0)
+        sobra_txt = f"{sobra:+,.0f}".replace(",", ".")
+        return (f"**Sua suspeita: {sinal}%.** As 3 cidades abriram {br(h['real_bruto'])} contas na campanha; descontando "
+                f"{sinal}% sobram **{br(h['real_descontado'])}**. As gêmeas previam **{br(h['gemea'])}**. Diferença em 28 dias: "
+                f"**{sobra_txt} contas**. "
+                f"Na roleta, **{n} dos {T} giros** deram uma soma tão grande quanto essa (em módulo) → "
+                f"p-valor = {n}/{T} = **{_d(h['p'], 3)}** → "
+                + ("✅ **plausível**: descontando esse efeito, o que sobra é barulho normal."
+                   if plaus else "❌ **descartada**: mesmo descontando esse efeito, sobra uma diferença grande demais "
+                                 "para ser barulho."))
+    return (f"**Your suspicion: {theta:+.0f}%.** The 3 cities opened {h['real_bruto']:,.0f} accounts during the campaign; "
+            f"removing {theta:+.0f}% leaves **{h['real_descontado']:,.0f}**. The twins predicted **{h['gemea']:,.0f}**. "
+            f"Gap over 28 days: **{sobra:+,.0f} accounts**. In the roulette, **{n} of the {T} rotations** gave a sum this "
+            f"large (in absolute value) → p-value = {n}/{T} = **{h['p']:.3f}** → "
+            + ("✅ **plausible**: after removing this effect, what's left is normal noise."
+               if plaus else "❌ **ruled out**: even after removing this effect, the gap is too big to be noise."))
 
 
 def txt_curva_p(c, lang):
@@ -465,7 +551,8 @@ def txt_curva_p(c, lang):
     if lang == "pt":
         return f"""
 **Fazendo isso para todas as suspeitas de −30% a +50%**, de meio em meio ponto, sai o gráfico abaixo. Cada ponto da
-curva é uma suspeita e seu p-valor:
+curva é uma suspeita e seu p-valor (um teste separado para cada uma, com H₀: "o efeito foi exatamente essa suspeita").
+Juntar as suspeitas que **não** foram descartadas é o jeito de transformar um teste num intervalo (*inverter o teste*):
 - **Acima da linha tracejada (10%)** = plausível. A faixa azul junta todas as plausíveis: é o **intervalo de 90%**,
   de **{d(c['ic_lo'])}% a {d(c['ic_hi'])}%**.
 - **Efeito zero** tem p-valor de **{d(c['p'], 3)}**: muito improvável que a TV não tenha feito nada.
@@ -473,7 +560,8 @@ curva é uma suspeita e seu p-valor:
 """
     return f"""
 **Doing this for every suspicion from −30% to +50%**, in half-point steps, gives the chart below. Each point on the
-curve is one suspicion and its p-value:
+curve is one suspicion and its p-value (a separate test for each, with H₀: "the effect was exactly this suspicion").
+Collecting the suspicions that were **not** ruled out turns a test into an interval (*inverting the test*):
 - **Above the dashed line (10%)** = plausible. The blue band gathers all plausible ones: it's the **90% interval**,
   from **{c['ic_lo']:.1f}% to {c['ic_hi']:.1f}%**.
 - **Zero effect** has a p-value of **{c['p']:.3f}**: it's very unlikely that TV did nothing.
@@ -505,7 +593,8 @@ laboratório usa isso para mostrar **quando o método acerta e quando ele pode e
 - **Verdade:** o efeito que você escolheu, já considerando que a TV demora uns dias para "pegar".
 - **GeoLift:** o efeito que o método estimou. Embaixo, a diferença para a verdade, em pontos percentuais.
 - **Intervalo de 90%:** a faixa de efeitos plausíveis. O ideal é a verdade cair dentro.
-- **p-valor:** abaixo de 0,10, o GeoLift diz "teve efeito"; acima, diz "não dá para afirmar".
+- **p-valor:** do teste de permutação com H₀: "a TV teve efeito zero" (o mesmo do Resultado). Abaixo de 0,10, o
+  GeoLift diz "teve efeito"; acima, diz "não dá para afirmar".
 
 **Experimentos para fazer:**
 - **0%:** a TV não fez nada. O certo é p-valor alto e o intervalo passando pelo zero.
@@ -533,7 +622,8 @@ show **when the method gets it right and when it can get it wrong**.
 - **Truth:** the effect you chose, already accounting for TV taking a few days to "kick in".
 - **GeoLift:** the effect the method estimated. Below it, the gap to the truth in percentage points.
 - **90% interval:** the range of plausible effects. Ideally the truth falls inside.
-- **p-value:** below 0.10, GeoLift says "there was an effect"; above, it says "can't tell".
+- **p-value:** from the permutation test with H₀: "TV had zero effect" (same as in Result). Below 0.10, GeoLift
+  says "there was an effect"; above, it says "can't tell".
 
 **Experiments to try:**
 - **0%:** TV did nothing. The right answer is a high p-value and an interval crossing zero.
@@ -641,4 +731,190 @@ seguro, mas um efeito de 3% passaria batido.
 **An honest lesson:** in Test design, the rehearsals estimated a 2.5% MDE. Here, in practice, effects up to ~4% go
 unconfirmed. The rehearsals use only 12 past windows, so the MDE is an estimate and tends to be optimistic. In real
 life, plan with slack: TV was expected to bring around +10%, so the test was still safe, but a 3% effect would slip by.
+"""
+
+
+# ---------------------------------------------------------------------------
+# Resultado: o que é CAC e qual teste o p-valor faz
+# ---------------------------------------------------------------------------
+def txt_cac(c, lang):
+    if lang == "pt":
+        abaixo = c["cac"] <= c["cac_meta"]
+        return f"""
+#### 💰 O que é CAC (e por que "incremental")
+
+**CAC = Custo de Aquisição de Cliente.** É quanto a empresa gasta, em média, para trazer **um cliente novo**:
+
+$$\\text{{CAC}} = \\frac{{\\text{{quanto foi investido}}}}{{\\text{{clientes novos que esse investimento trouxe}}}}$$
+
+**Exemplo:** você gasta R\\$ 100 em panfletos e 4 pessoas aparecem **por causa** deles → CAC = R\\$ 100 ÷ 4 = R\\$ 25
+por cliente.
+
+**O pulo do gato é o "incremental".** Durante a campanha, as 3 cidades abriram **{c['real_tv_txt']} contas**. Mas a
+maioria viria de qualquer jeito (mídia digital, indicação, boca a boca): as gêmeas mostram que, sem TV, teriam sido
+**~{c['gemea_tv_txt']}**. Só **~{c['incr_txt']}** existem **por causa da TV**. Por isso:
+- ❌ **CAC ingênuo:** R\\$ {c['invest_txt']} ÷ {c['real_tv_txt']} contas = **R\\$ {c['cac_ingenuo_txt']}**. Parece baratíssimo,
+  mas dá à TV o crédito de contas que ela não trouxe.
+- ✅ **CAC incremental:** R\\$ {c['invest_txt']} ÷ {c['incr_txt']} contas = **R\\$ {c['cac_txt']}** por conta extra. É o preço
+  real de cada conta que a TV trouxe.
+
+**E o CAC-alvo?** É o máximo que o banco aceita pagar por um cliente novo (na barra lateral: R\\$ {c['cac_meta_txt']}).
+Normalmente sai de quanto um cliente rende ao longo do tempo (o LTV) e de quanto custam os clientes dos outros canais.
+Aqui o CAC incremental ficou **{"abaixo" if abaixo else "acima"}** do alvo, então a TV
+**{"se paga" if abaixo else "não se paga"}** na régua do banco. Mude o investimento ou o alvo na barra lateral e veja a
+recomendação mudar.
+"""
+    abaixo = c["cac"] <= c["cac_meta"]
+    return f"""
+#### 💰 What is CAC (and why "incremental")
+
+**CAC = Customer Acquisition Cost.** It's how much the company spends, on average, to bring in **one new customer**:
+
+$$\\text{{CAC}} = \\frac{{\\text{{amount invested}}}}{{\\text{{new customers that investment brought}}}}$$
+
+**Example:** you spend R\\$ 100 on flyers and 4 people show up **because of** them → CAC = R\\$ 100 ÷ 4 = R\\$ 25 per
+customer.
+
+**The trick is "incremental".** During the campaign, the 3 cities opened **{c['real_tv_txt']} accounts**. But most
+would have come anyway (digital media, referrals, word of mouth): the twins show that without TV it would have been
+**~{c['gemea_tv_txt']}**. Only **~{c['incr_txt']}** exist **because of TV**. So:
+- ❌ **Naive CAC:** R\\$ {c['invest_txt']} ÷ {c['real_tv_txt']} accounts = **R\\$ {c['cac_ingenuo_txt']}**. Looks super cheap,
+  but credits TV with accounts it didn't bring.
+- ✅ **Incremental CAC:** R\\$ {c['invest_txt']} ÷ {c['incr_txt']} accounts = **R\\$ {c['cac_txt']}** per extra account. That's
+  the real price of each account TV brought.
+
+**And the target CAC?** It's the most the bank is willing to pay for a new customer (sidebar: R\\$ {c['cac_meta_txt']}).
+It usually comes from how much a customer is worth over time (LTV) and what customers from other channels cost.
+Here the incremental CAC came out **{"below" if abaixo else "above"}** the target, so TV **{"pays off" if abaixo else
+"doesn't pay off"}** by the bank's yardstick. Change the investment or the target in the sidebar and watch the
+recommendation change.
+"""
+
+
+def txt_pvalor(c, lang):
+    if lang == "pt":
+        return f"""
+#### 🧪 Qual teste o p-valor está fazendo?
+
+O p-valor de **{_d(c['p'], 3)}** vem de um **teste de permutação** (a *inferência conforme* de Chernozhukov, Wüthrich & Zhu,
+2021 — a mesma família que o GeoLift da Meta usa). **Não é** um teste t nem um teste z: ele não supõe que os erros
+seguem uma curva normal; ele monta o "mundo do acaso" com os próprios dados.
+
+| Peça do teste | No Multiverso |
+|---|---|
+| **Hipótese nula (H₀)** | a TV teve efeito **zero** nas 3 cidades |
+| **Hipótese alternativa (H₁)** | a TV teve **algum** efeito, para mais ou para menos (teste **bicaudal**) |
+| **O que o teste mede** | a soma dos erros diários (cidades reais − gêmeas) nos 28 dias de TV, em módulo |
+| **O "mundo do acaso"** | se H₀ for verdade, nenhum dos {c['T']} dias é especial. Então o teste gira a série de erros {c['T']} vezes e soma, em cada giro, os 28 dias que caem no lugar da campanha |
+| **p-valor** | fração dos giros com soma tão grande quanto a da campanha: {c['n_giros']}/{c['T']} = **{_d(c['p'], 3)}** |
+| **Regra de decisão** | p ≤ 0,10 → rejeita H₀ ("teve efeito"). Nível de 10%, o padrão do GeoLift, que casa com o intervalo de 90% |
+
+**Traduzindo:** se a TV não tivesse feito nada, só **{c['n_giros']} em cada {c['T']}** trechos de 28 dias teriam um descolamento
+desse tamanho. É raro demais para ser acaso. Um detalhe: com {c['T']} giros, o menor p-valor possível é
+1/{c['T']} ≈ {_d(1 / c['T'], 3)}.
+
+A conta inteira, com gráficos e um slider para testar outras hipóteses, está na aba 🔍 **Robustez** (checagem 2).
+"""
+    return f"""
+#### 🧪 Which test is the p-value running?
+
+The **{c['p']:.3f}** p-value comes from a **permutation test** (the *conformal inference* of Chernozhukov, Wüthrich &
+Zhu, 2021 — the same family Meta's GeoLift uses). It is **not** a t-test or a z-test: it doesn't assume errors follow a
+normal curve; it builds the "world of chance" from the data itself.
+
+| Test piece | In Multiverso |
+|---|---|
+| **Null hypothesis (H₀)** | TV had **zero** effect in the 3 cities |
+| **Alternative (H₁)** | TV had **some** effect, up or down (**two-sided** test) |
+| **What it measures** | the sum of daily errors (real cities − twins) over the 28 TV days, in absolute value |
+| **The "world of chance"** | if H₀ is true, none of the {c['T']} days is special. So the test rotates the error series {c['T']} times and, in each rotation, adds up the 28 days that land where the campaign is |
+| **p-value** | share of rotations with a sum as large as the campaign's: {c['n_giros']}/{c['T']} = **{c['p']:.3f}** |
+| **Decision rule** | p ≤ 0.10 → reject H₀ ("there was an effect"). 10% level, GeoLift's default, matching the 90% interval |
+
+**In plain words:** if TV had done nothing, only **{c['n_giros']} in every {c['T']}** 28-day stretches would drift this much.
+Too rare to be chance. One detail: with {c['T']} rotations, the smallest possible p-value is 1/{c['T']} ≈ {1 / c['T']:.3f}.
+
+The full calculation, with charts and a slider to test other hypotheses, is in the 🔍 **Robustness** tab (check 2).
+"""
+
+
+# ---------------------------------------------------------------------------
+# Simulações animadas
+# ---------------------------------------------------------------------------
+def txt_sim_escolha(lang):
+    if lang == "pt":
+        return """
+#### ▶️ Simulação: do Brasil às 3 cidades (e às gêmeas)
+
+Aperte **▶️ Play** e veja, no mapa, o caminho inteiro da escolha. Dá também para arrastar a régua de **Passos** e
+ir no seu ritmo (passe o mouse nas cidades para ver os números). O que cada passo mostra:
+
+1. **Ponto de partida:** 40 cidades com o histórico de contas de jan a abr, antes de qualquer TV.
+2. **São Paulo e Rio saem do sorteio** (TV cara demais), mas seguem disponíveis para formar gêmeas.
+3. **Ensaios com cada cidade sozinha:** a cor mostra o MDE de cada uma. Verde = "biblioteca" (enxerga efeitos
+   pequenos); vermelho = "festa barulhenta".
+4. **As 14 mais silenciosas viram finalistas.**
+5. **Montando grupos de 3 finalistas** e vendo quem cai em cada filtro: duas cidades da mesma região, caro demais,
+   MDE alto, alarme falso nos ensaios.
+6. **O grupo que passa em tudo é o escolhido**, e cada cidade dele ganha uma cor.
+7. **As gêmeas:** as cidades sem TV que formam a gêmea de cada escolhida, na mesma cor. Quanto maior a bolinha,
+   mais ela pesa na receita.
+"""
+    return """
+#### ▶️ Simulation: from all of Brazil to 3 cities (and their twins)
+
+Press **▶️ Play** and watch the whole selection path on the map. You can also drag the **Step** ruler and go at your
+own pace (hover over cities to see the numbers). What each step shows:
+
+1. **Starting point:** 40 cities with Jan–Apr account history, before any TV.
+2. **São Paulo and Rio leave the draw** (TV too expensive), but remain available to build twins.
+3. **Rehearsals with each city alone:** color shows each city's MDE. Green = "library" (sees small effects);
+   red = "noisy party".
+4. **The 14 quietest become finalists.**
+5. **Building groups of 3 finalists** and seeing who fails each filter: two cities in the same region, too
+   expensive, high MDE, false alarm in rehearsals.
+6. **The group that passes everything is chosen**, and each of its cities gets a color.
+7. **The twins:** the non-TV cities that make up each chosen city's twin, in the same color. The bigger the dot,
+   the more it weighs in the recipe.
+"""
+
+
+def txt_sim_gemea(c, lang):
+    cd = c["cidade_sel"]
+    if lang == "pt":
+        return f"""
+#### ▶️ Simulação: a gêmea de {cd} sendo montada
+
+Aperte **▶️ Play** e veja o algoritmo procurar a receita:
+- **Começo:** ele não sabe nada, então chuta uma receita **igual para todas** — um pouquinho de cada uma das cidades
+  sem TV. A gêmea sai "achatada": é a média do Brasil, não o jeito de {cd}.
+- **A cada ajuste:** ele olha os dias **antes da TV**, vê onde a gêmea errou e **sobe o peso** das cidades que ajudam a
+  imitar {cd} e **desce o peso** das que atrapalham (sem deixar nenhum peso negativo e sempre somando 100%). Repare o
+  erro médio caindo no título e várias cidades saindo da receita (peso zero).
+- **Final:** a receita que o app usa. Na faixa azul (TV no ar) a receita não muda mais: é ali que a gêmea vira o
+  "mundo sem TV" e o espaço entre as duas linhas é o efeito da TV.
+
+**Por que o erro cai "só" de {_d(c['mape_ini'], 1)}% para {_d(c['mape_fim'], 1)}%?** Porque o chute inicial já acerta
+muita coisa: todas as cidades têm segunda forte, domingo fraco, pico no dia do salário e buraco no Carnaval. O que o
+ajuste aprende é o **jeito próprio** de {cd} (a tendência e as ondas da região dela). Parece pouco, mas é justamente
+esse pedaço que separa um efeito de TV de uma onda regional. O que sobra de erro é o sobe-e-desce aleatório do dia a
+dia, que nenhuma receita consegue copiar, e por isso o efeito é lido na soma dos 28 dias.
+"""
+    return f"""
+#### ▶️ Simulation: {cd}'s twin being built
+
+Press **▶️ Play** and watch the algorithm search for the recipe:
+- **Start:** it knows nothing, so it guesses an **equal recipe** — a little of each non-TV city. The twin comes out
+  "flat": it's Brazil's average, not {cd}'s rhythm.
+- **Each adjustment:** it looks at the days **before TV**, sees where the twin missed, and **raises the weight** of
+  cities that help imitate {cd} and **lowers** those that don't (no negative weights, always summing to 100%). Watch
+  the mean error drop in the title and several cities leave the recipe (zero weight).
+- **Final:** the recipe the app uses. In the blue band (TV on air) the recipe no longer changes: that's where the twin
+  becomes the "no-TV world" and the gap between the two lines is the TV effect.
+
+**Why does the error drop "only" from {c['mape_ini']:.1f}% to {c['mape_fim']:.1f}%?** Because the initial guess already
+gets a lot right: every city has strong Mondays, weak Sundays, payday spikes and the Carnival dip. What the adjustment
+learns is {cd}'s **own rhythm** (its trend and regional waves). It looks small, but that's exactly the piece that
+separates a TV effect from a regional wave. The remaining error is random day-to-day noise no recipe can copy, which
+is why the effect is read over the 28-day sum.
 """

@@ -247,18 +247,60 @@ def rodar_geolift(df: pd.DataFrame, tratadas: list[str], inicio_teste, fim_teste
 # ---------------------------------------------------------------------------
 # 3b. Funções de apoio para as explicações do app
 # ---------------------------------------------------------------------------
-def residuos_hipotese(df: pd.DataFrame, tratadas: list[str], inicio_teste, fim_teste, theta: float):
-    """Para a hipótese 'a TV deu +θ', devolve os erros diários das gêmeas (em % da média do pré),
-    as datas, o tamanho do pré e o p-valor da hipótese. É o que a inferência conforme olha."""
+def residuos_hipotese(df: pd.DataFrame, tratadas: list[str], inicio_teste, fim_teste, theta: float) -> dict:
+    """Abre a caixa do teste conforme para UMA suspeita θ ("a TV deu +θ").
+
+    É exatamente a conta de `p_valor_conforme`, só que guardando os passos intermediários
+    (em contas, para ficar palpável): o erro de cada dia depois de descontar θ, a soma dos
+    28 dias da campanha e as somas de todos os giros da roleta (permutação circular).
+    """
     wide = matriz(df).loc[: pd.Timestamp(fim_teste)]
     n_pre = int((wide.index < pd.Timestamp(inicio_teste)).sum())
     Y, X, _, b = preparar(wide, tratadas, n_pre)
     T = len(Y)
     Ya = Y.copy()
-    Ya[n_pre:] = Ya[n_pre:] / (1 + theta)
-    S, _ = ajustar(Ya, X, T)
-    u = (Ya - S) @ b / b.sum()
-    return wide.index, u * 100, n_pre, p_valor_conforme(Y, X, b, n_pre, theta)
+    Ya[n_pre:] = Ya[n_pre:] / (1 + theta)            # 1. desconta a suspeita
+    S, _ = ajustar(Ya, X, T)                          # 2. gêmeas ajustadas em todo o período (sob H0)
+    erro = (Ya - S) @ b                               # 3. erro do dia, em contas (soma das cidades)
+    giros = np.array([np.roll(erro, k)[n_pre:].sum() for k in range(T)])   # 4. a roleta
+    p = p_valor_conforme(Y, X, b, n_pre, theta)       # 5. mesma conta do p-valor oficial
+    return {"datas": wide.index, "erro": erro, "n_pre": n_pre, "T": T, "p": p, "giros": giros,
+            "soma_campanha": float(erro[n_pre:].sum()), "n_giros_extremos": int(round(p * T)),
+            "real_bruto": float((Y[n_pre:] @ b).sum()), "real_descontado": float((Ya[n_pre:] @ b).sum()),
+            "gemea": float((S[n_pre:] @ b).sum())}
+
+
+def montagem_gemea(df: pd.DataFrame, tratadas: list[str], cidade: str, inicio_teste, fim_teste,
+                   quadros=(1, 2, 3, 5, 8, 13, 20, 35, 60, 100, 170, 300, 600)) -> dict:
+    """Mostra o algoritmo achando os pesos de UMA gêmea, ajuste a ajuste (para a animação do app).
+
+    Mesmo problema do `pesos_sinteticos` (pesos >= 0, soma 1, séries centradas no pré), resolvido
+    por gradiente projetado: começa com pesos iguais e, a cada ajuste, mexe os pesos na direção
+    em que o erro cai. O último quadro é a receita oficial (NNLS) — os dois chegam no mesmo lugar.
+    """
+    wide = matriz(df).loc[: pd.Timestamp(fim_teste)]
+    n_pre = int((wide.index < pd.Timestamp(inicio_teste)).sum())
+    Y, X, controles, b = preparar(wide, tratadas, n_pre)
+    i = list(tratadas).index(cidade)
+    y, base = Y[:, i], b[i]
+    yc = y[:n_pre] - y[:n_pre].mean()
+    Xc = X[:n_pre] - X[:n_pre].mean(axis=0)
+    passo = 1 / (2 * np.linalg.eigvalsh(Xc.T @ Xc).max())   # passo seguro (1/L)
+
+    def registro(it, w):
+        sint = X @ w
+        sint = sint + (y[:n_pre].mean() - sint[:n_pre].mean())
+        mape = float(np.mean(np.abs(y[:n_pre] - sint[:n_pre]) / y[:n_pre]) * 100)
+        return {"it": it, "w": w.copy(), "sint": sint * base, "mape": mape, "n_ativas": int((w > 0.005).sum())}
+
+    w = np.full(X.shape[1], 1 / X.shape[1])
+    passos = [registro(0, w)]
+    for it in range(1, max(quadros) + 1):
+        w = projetar_simplex(w - passo * (-2 * Xc.T @ (yc - Xc @ w)))
+        if it in quadros:
+            passos.append(registro(it, w))
+    passos.append(registro("final", pesos_sinteticos(y[:n_pre], X[:n_pre])))
+    return {"datas": wide.index, "n_pre": n_pre, "real": y * base, "passos": passos, "controles": controles}
 
 
 def gemea_de_controle(df: pd.DataFrame, tratadas: list[str], cidade: str, inicio_teste, fim_teste):

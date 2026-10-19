@@ -24,6 +24,15 @@ UI = {
                   "Por Gabriela Gatti Rodrigues.",
         "cac_meta": "CAC-alvo do banco (R$)",
         "invest": "Investimento em TV (R$)",
+        "h_lift": "Quanto as contas das 3 cidades ficaram acima das gêmeas (o mundo sem TV) nos 28 dias de campanha.",
+        "h_incr": "Contas reais − contas das gêmeas nos 28 dias: as contas que só existem por causa da TV.",
+        "h_cac": "CAC = Custo de Aquisição de Cliente. Incremental = investimento ÷ contas incrementais (não ÷ todas as "
+                 "contas abertas). Explicação completa abaixo do gráfico.",
+        "h_pval": "Teste de permutação (inferência conforme), H₀: efeito da TV = 0, bicaudal. Abaixo de 0,10 = teve "
+                  "efeito. Explicação completa abaixo do gráfico.",
+        "h_ic": "Todos os efeitos que o teste não consegue descartar (p > 0,10). O efeito verdadeiro deve estar aqui "
+                "em 90% das vezes.",
+        "h_cac_meta": "O máximo que o banco aceita pagar por um cliente novo (vem do LTV e do CAC dos outros canais).",
         "leg_trat": "com TV", "leg_doad": "gêmea de",
         "leg_fora": "Não entraram na gêmea", "leg_excl": "Fora do sorteio e da gêmea",
     },
@@ -44,6 +53,14 @@ UI = {
                   "By Gabriela Gatti Rodrigues.",
         "cac_meta": "Bank's target CAC (R$)",
         "invest": "TV investment (R$)",
+        "h_lift": "How far the 3 cities' accounts rose above their twins (the no-TV world) over the 28 campaign days.",
+        "h_incr": "Real accounts − twin accounts over the 28 days: the accounts that only exist because of TV.",
+        "h_cac": "CAC = Customer Acquisition Cost. Incremental = investment ÷ incremental accounts (not ÷ all accounts "
+                 "opened). Full explanation below the chart.",
+        "h_pval": "Permutation test (conformal inference), H₀: TV effect = 0, two-sided. Below 0.10 = there was an "
+                  "effect. Full explanation below the chart.",
+        "h_ic": "Every effect the test can't rule out (p > 0.10). The true effect should be here 90% of the time.",
+        "h_cac_meta": "The most the bank will pay for a new customer (comes from LTV and other channels' CAC).",
         "leg_trat": "with TV", "leg_doad": "twin of",
         "leg_fora": "Not used by the twin", "leg_excl": "Out of the draw and the twin",
     },
@@ -53,8 +70,9 @@ UI = {
 def veredito(c, lang):
     bom = c["cac"] <= c["cac_meta"]
     if lang == "pt":
-        sig = ("O efeito **é real**: a chance de ver uma diferença desse tamanho só por acaso é de "
-               f"**{c['p']:.1%}**." if c["p"] <= 0.10 else
+        sig = ("O efeito **é real**: se a TV não tivesse feito nada, a chance de ver uma diferença desse tamanho "
+               f"só por acaso seria de **{c['p']:.1%}**".replace(".", ",") + " (p-valor do teste de permutação, "
+               "H₀: efeito zero)." if c["p"] <= 0.10 else
                f"⚠️ O efeito **não é conclusivo** (p = {c['p']:.2f}): pode ser acaso.")
         neg = (f"Cada conta nova custou **R\\$ {br(c['cac'])}**, abaixo do alvo de R\\$ {br(c['cac_meta'])}. "
                "👉 **Recomendação: escalar a TV** para praças parecidas e usar esse lift para calibrar o MMM."
@@ -64,8 +82,8 @@ def veredito(c, lang):
         return (f"### A TV trouxe **+{c['lift']:.1f}%** de contas novas em {c['cidades_txt']}\n"
                 f"Foram **~{br(c['incr'])} contas a mais** em 4 semanas (intervalo de 90%: "
                 f"{c['ic_lo']:+.1f}% a {c['ic_hi']:+.1f}%). {sig}\n\n{neg}")
-    sig = ("The effect **is real**: the chance of a gap this large by pure luck is "
-           f"**{c['p']:.1%}**." if c["p"] <= 0.10 else
+    sig = ("The effect **is real**: if TV had done nothing, the chance of a gap this large by pure luck would be "
+           f"**{c['p']:.1%}** (permutation-test p-value, H₀: zero effect)." if c["p"] <= 0.10 else
            f"⚠️ The effect is **not conclusive** (p = {c['p']:.2f}): it may be noise.")
     neg = (f"Each new account cost **R\\$ {c['cac']:,.0f}**, below the R\\$ {c['cac_meta']:,.0f} target. "
            "👉 **Recommendation: scale TV** to similar markets and use this lift to calibrate the MMM."
@@ -203,7 +221,7 @@ cidade testada, misturando várias (o **controle sintético**). É a parte mági
 | 1. Desenho | Onde testar? | Escolher a sala mais silenciosa pra ouvir o sussurro | Análise de poder por simulação em janelas históricas (MDE) |
 | 2. Campanha | — | Pôr o palhaço na porta | TV em {c['cidades_txt']} por 28 dias |
 | 3. Gêmea | O que teria acontecido sem TV? | Montar a plantinha de mentira | Um controle sintético por cidade (pesos ≥ 0, soma 1, com intercepto) |
-| 4. Leitura | Foi sorte? Valeu o dinheiro? | Fila de suspeitos | Inferência conforme + placebo no espaço; CAC incremental |
+| 4. Leitura | Foi sorte? Valeu o dinheiro? | Fila de suspeitos | Teste de permutação (inferência conforme, H₀: efeito 0) + placebo no espaço; CAC incremental |
 
 ## A matemática em 4 linhas
 
@@ -214,8 +232,8 @@ cidade testada, misturando várias (o **controle sintético**). É a parte mági
 
 ## E depois do teste?
 
-- **CAC incremental** = investimento ÷ contas incrementais. É o custo de cada conta que **só existe por causa da TV**
-  (as que viriam de qualquer jeito não contam).
+- **CAC incremental** (CAC = Custo de Aquisição de Cliente) = investimento ÷ contas incrementais. É o custo de cada
+  conta que **só existe por causa da TV** (as que viriam de qualquer jeito não contam). Detalhes na aba 🎯.
 - O lift vira **prior de ROI** para o MMM: o experimento ensina ao modelo o quanto a TV rende de verdade
   (veja o projeto Prisma).
 
@@ -254,7 +272,7 @@ Curitiba isn't Teresina. So instead of finding a twin city, we **build** one for
 | 1. Design | Where to test? | Pick the quietest room to hear the whisper | Simulation-based power analysis on historical windows (MDE) |
 | 2. Campaign | — | Put the clown at the door | TV in {c['cidades_txt']} for 28 days |
 | 3. Twin | What would have happened without TV? | Build the pretend plant | One synthetic control per city (weights ≥ 0, sum 1, with intercept) |
-| 4. Readout | Was it luck? Worth the money? | Line-up of suspects | Conformal inference + placebo in space; incremental CAC |
+| 4. Readout | Was it luck? Worth the money? | Line-up of suspects | Permutation test (conformal inference, H₀: effect 0) + placebo in space; incremental CAC |
 
 ## The math in 4 lines
 
@@ -265,7 +283,8 @@ Curitiba isn't Teresina. So instead of finding a twin city, we **build** one for
 
 ## After the test
 
-- **Incremental CAC** = investment ÷ incremental accounts: the cost of each account that **only exists because of TV**.
+- **Incremental CAC** (CAC = Customer Acquisition Cost) = investment ÷ incremental accounts: the cost of each account
+  that **only exists because of TV**. Details in the 🎯 tab.
 - The lift becomes a **ROI prior** for the MMM: the experiment tells the model how much TV really pays
   (see the Prisma project).
 
