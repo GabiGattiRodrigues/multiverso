@@ -8,7 +8,7 @@
 
 **Cenário fictício:** o **Orbe**, um banco digital, quer saber se comerciais em TV aberta trazem contas novas. Antes de investir no Brasil todo, ele testa em 3 cidades por 4 semanas e mede o efeito com **GeoLift**.
 
-Reconstrução pública, com dados 100% sintéticos, de um projeto real que fiz no varejo.
+Projeto de estudo, com dados 100% sintéticos: fiz para aprender GeoLift e controle sintético na prática.
 
 ## Resultado
 
@@ -129,7 +129,7 @@ Contorno do Brasil: Natural Earth (domínio público).
 
 ## 🇺🇸 English
 
-**Fictional scenario:** **Orbe**, a digital bank, wants to know whether broadcast TV ads bring new accounts. Before spending nationwide, it tests in 3 cities for 4 weeks and measures the effect with **GeoLift**. Public rebuild, with 100% synthetic data, of a real project I did in retail.
+**Fictional scenario:** **Orbe**, a digital bank, wants to know whether broadcast TV ads bring new accounts. Before spending nationwide, it tests in 3 cities for 4 weeks and measures the effect with **GeoLift**. Study project with 100% synthetic data, built to learn GeoLift and synthetic control hands-on.
 
 **Result:** +8.8% new accounts (90% CI +3.0% to +14.0%), ~1,013 incremental accounts, incremental CAC R$ 237 vs R$ 400 target → scale. True effect (synthetic): +8.7%, inside the interval.
 

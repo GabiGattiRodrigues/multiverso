@@ -55,8 +55,8 @@ que não viram o comercial. A diferença entre a cidade real e a gêmea durante 
   para praças parecidas, medindo de novo, e usar o resultado para calibrar o MMM.
 
 ### De onde vem este projeto
-É a reconstrução pública de um projeto real que fiz no varejo: um GeoLift para medir se inserções de TV traziam
-novos clientes. Aqui o cenário é outro (banco digital) e **os dados são 100% sintéticos**, o que tem uma vantagem:
+É um projeto de estudo: fiz para aprender GeoLift e controle sintético aplicando a um problema de negócio, medir se
+inserções de TV trazem novos clientes. O cenário é fictício e **os dados são 100% sintéticos**, o que tem uma vantagem:
 como fui eu que gerei os dados, **sei o efeito verdadeiro** (+{d(c['v_lift'])}%) e dá para conferir se o método acerta.
 
 ### Guia das abas
@@ -111,8 +111,8 @@ see the ad. The gap between the real city and its twin during the campaign is th
   to similar markets, measuring again, and use the result to calibrate the MMM.
 
 ### Where this project comes from
-It's a public rebuild of a real project I did in retail: a GeoLift to measure whether TV spots brought new
-customers. Here the setting is different (digital bank) and **the data is 100% synthetic**, which has an upside:
+It's a study project: I built it to learn GeoLift and synthetic control by applying them to a business problem,
+measuring whether TV spots bring new customers. The setting is fictional and **the data is 100% synthetic**, which has an upside:
 since I generated the data, **I know the true effect** (+{d(c['v_lift'])}%) and can check whether the method gets it right.
 
 ### Tab guide

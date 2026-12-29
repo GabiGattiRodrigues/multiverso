@@ -20,7 +20,7 @@ UI = {
         "real": "Real (cidades com TV)", "gemea": "Cidade gêmea (sem TV)", "inicio_tv": "TV no ar",
         "contas_dia": "Contas novas por dia", "acumulado": "Contas incrementais acumuladas",
         "data": "Data", "peso": "Peso na gêmea", "cidade": "Cidade",
-        "rodape": "Dados 100% sintéticos. Reconstrução pública de um projeto real que fiz no varejo. "
+        "rodape": "Dados 100% sintéticos. Projeto de estudo. "
                   "Por Gabriela Gatti Rodrigues.",
         "cac_meta": "CAC-alvo do banco (R$)",
         "invest": "Investimento em TV (R$)",
@@ -49,7 +49,7 @@ UI = {
         "real": "Actual (TV cities)", "gemea": "Twin city (no TV)", "inicio_tv": "TV on air",
         "contas_dia": "New accounts per day", "acumulado": "Cumulative incremental accounts",
         "data": "Date", "peso": "Weight in the twin", "cidade": "City",
-        "rodape": "100% synthetic data. Public rebuild of a real project I did in retail. "
+        "rodape": "100% synthetic data. Study project. "
                   "By Gabriela Gatti Rodrigues.",
         "cac_meta": "Bank's target CAC (R$)",
         "invest": "TV investment (R$)",
