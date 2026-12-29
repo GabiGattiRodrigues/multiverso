@@ -918,3 +918,35 @@ learns is {cd}'s **own rhythm** (its trend and regional waves). It looks small, 
 separates a TV effect from a regional wave. The remaining error is random day-to-day noise no recipe can copy, which
 is why the effect is read over the 28-day sum.
 """
+
+
+def txt_conversa(lang="pt"):
+    """Como o Multiverso se liga aos outros projetos de mídia do portfólio."""
+    if lang == "pt":
+        return """
+#### 🔗 Como este projeto conversa com os outros
+
+Cada projeto responde uma parte da mesma pergunta: **onde pôr a verba de mídia?**
+
+1. [**Dashboard Inteligente**](https://dashboardinteligente.streamlit.app/) mostra o que mudou e em qual campanha.
+2. [**Ícaro**](https://icarocurvahill.streamlit.app/) divide a verba do mês entre as campanhas.
+3. **Multiverso** (você está aqui) testa em algumas cidades e mede quanto a mídia trouxe de verdade.
+4. [**Prisma**](https://prisma-mmm.streamlit.app/), o MMM, junta todas as mídias. O lift medido aqui ajuda a calibrar o modelo.
+
+Com o efeito real em mãos, a verba é dividida de novo: na calculadora do Ícaro dá para informar quanto de cada mídia é
+incremental. Os projetos usam bases sintéticas diferentes, então a ligação é de método, não de números.
+"""
+    return """
+#### 🔗 How this project connects to the others
+
+Each project answers part of the same question: **where should the media budget go?**
+
+1. [**Smart Dashboard**](https://dashboardinteligente.streamlit.app/?lang=en) shows what changed and in which campaign.
+2. [**Ícaro**](https://icarocurvahill.streamlit.app/?lang=en) splits the monthly budget across campaigns.
+3. **Multiverso** (you are here) tests in a few cities and measures what the media really brought.
+4. [**Prisma**](https://prisma-mmm.streamlit.app/?lang=en), the MMM, brings all channels together. The lift measured here helps
+   calibrate the model.
+
+With the real effect in hand, the budget is split again: Ícaro's calculator lets you enter how much of each channel is
+incremental. The projects use different synthetic datasets, so the link is in the method, not in the numbers.
+"""

@@ -19,7 +19,7 @@ import simulacoes
 from geolift.motor import ensaios_detalhe, gemea_de_controle, montagem_gemea, residuos_hipotese, rodar_geolift
 from textos import (UI, br, conferencia, txt_como_funciona, txt_conta_depois, txt_conta_intro,
                     txt_conta_regras, txt_conta_resultado, txt_dados, txt_gemea, txt_mapa, veredito)
-from textos_abas import (txt_cac, txt_case, txt_comparar_grupos, txt_conforme, txt_conforme_resultado, txt_curva_p,
+from textos_abas import (txt_cac, txt_case, txt_comparar_grupos, txt_conversa, txt_conforme, txt_conforme_resultado, txt_curva_p,
                          txt_desenho_intro, txt_ensaios, txt_fila, txt_funil, txt_lab_intro, txt_lab_veredito,
                          txt_lab_exemplo, txt_lab_leitura, txt_poder, txt_pvalor, txt_ranking, txt_rob_intro,
                          txt_sim_escolha, txt_sim_gemea)
@@ -171,6 +171,8 @@ abas = st.tabs(t["abas"])
 # ---------------------------------------------------------------------------
 with abas[0]:
     st.markdown(txt_case(c, lang))
+    st.divider()
+    st.markdown(txt_conversa(lang))
 
 # ---------------------------------------------------------------------------
 # 1. Resultado
