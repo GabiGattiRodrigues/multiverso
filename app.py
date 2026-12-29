@@ -6,12 +6,29 @@ from __future__ import annotations
 
 import ast
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+
+
+def _descartar_modulos_antigos():
+    """No Streamlit Cloud, uma atualização pode trazer o app.py novo e manter os módulos antigos na memória.
+    Quando algum arquivo muda, todos são descartados juntos e lidos de novo."""
+    raiz = Path(__file__).parent
+    arquivos = [raiz / f"{n}.py" for n in ("didatico", "simulacoes", "textos", "textos_abas")] + [*raiz.glob("geolift/*.py")]
+    versao = max(f.stat().st_mtime_ns for f in arquivos)
+    if getattr(sys, "_multiverso_versao", None) != versao:
+        for nome in list(sys.modules):
+            if nome.split(".")[0] in ("didatico", "simulacoes", "textos", "textos_abas", "geolift"):
+                del sys.modules[nome]
+        sys._multiverso_versao = versao
+
+
+_descartar_modulos_antigos()
 
 import didatico
 import simulacoes

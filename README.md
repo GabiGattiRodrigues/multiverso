@@ -6,6 +6,8 @@
 
 🇧🇷 Português · [🇺🇸 English](#-english)
 
+📓 **Código explicado passo a passo:** [abrir no Colab](https://colab.research.google.com/github/GabiGattiRodrigues/multiverso/blob/main/multiverso.ipynb) (com de-para em SQL).
+
 **Cenário fictício:** o **Orbe**, um banco digital, quer saber se comerciais em TV aberta trazem contas novas. Antes de investir no Brasil todo, ele testa em 3 cidades por 4 semanas e mede o efeito com **GeoLift**.
 
 Projeto de estudo, com dados 100% sintéticos: fiz para aprender GeoLift e controle sintético na prática.
